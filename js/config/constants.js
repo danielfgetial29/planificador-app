@@ -28,8 +28,11 @@ export const LONGITUD_MINIMA = {
   asignadoA: 9,
 };
 
-// Claves de localStorage
-export const STORAGE_KEYS = {
-  tareas: "tareas",
-  siguienteId: "siguienteId", // para el contador
-};
+// // Claves de localStorage
+// export const STORAGE_KEYS = {
+//   tareas: "tareas",
+//   siguienteId: "siguienteId", // para el contador
+// };
+
+// Dirección base de la API REST del backend
+export const API_URL = "http://localhost:8080/api/tasks";
