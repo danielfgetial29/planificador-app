@@ -1,4 +1,4 @@
-import { ESTADOS, PRIORIDADES, STORAGE_KEYS } from "../config/constants.js";
+import { ESTADOS } from "../config/constants.js";
 import { Task } from "./Task.js";
 
 // Obtener de manera el localStore
@@ -26,14 +26,8 @@ function tareaValida(dato) {
 
 export class TaskManager {
   #tasks = [];
-  #nextId = 1;
-  #storage;
 
-  constructor(storage = obtenerLocalStorage()) {
-    this.#storage = storage;
-  }
-
-  // buscar tarea por su id
+  // Busca una tarea por su id y devuelve el objeto interno
   #findTask(taskId) {
     let tareaEncontrada = null;
 
@@ -47,13 +41,19 @@ export class TaskManager {
     return tareaEncontrada;
   }
 
-  // Devuelve una copia palna de la tarea con ese id o null si no existe
+  // Reemplaza toda la lista con las tareas recibidas del servidor.
+  // Las que no tengan forma de tarea se descartan.
+  setTasks(tareas) {
+    this.#tasks = tareas.filter(tareaValida).map((t) => new Task(t));
+  }
+
+  // Devuelve la tarea con ese id (copia plana) o null si no existe.
   findTaskById(taskId) {
     const task = this.#findTask(taskId);
     return task ? task.toJSON() : null;
   }
 
-  // Devuelve todas las tareas
+  // Devuelve todas las tareas (copias planas, para no exponer el array interno).
   getAllTasks() {
     return this.#tasks.map((task) => task.toJSON());
   }
@@ -65,16 +65,25 @@ export class TaskManager {
       .map((task) => task.toJSON());
   }
 
-  // Agrega una tarea con su id unico
+  // Agrega una tarea que el servidor ya creó (ya trae su id).
   addTask(task) {
-    if (!ESTADOS.includes(task.estado)) {
-      throw new Error(`Estado inválido: "${task.estado}"`);
+    if (!tareaValida(task)) {
+      throw new Error("La tarea no tiene el formato esperado");
     }
 
-    const nuevaTarea = new Task({ ...task, id: this.#nextId++ });
+    const nuevaTarea = new Task(task);
     this.#tasks.push(nuevaTarea);
 
     return nuevaTarea.toJSON();
+  }
+
+  // Reemplaza una tarea por la versión que devolvió el servidor.
+  replaceTask(task) {
+    const indice = this.#tasks.findIndex((t) => t.id === task.id);
+    if (indice === -1 || !tareaValida(task)) return false;
+
+    this.#tasks[indice] = new Task(task);
+    return true;
   }
 
   // Elimina una tarea por ID. Devuelve true si existía.
@@ -101,68 +110,9 @@ export class TaskManager {
     if (!responsable) return false;
 
     const task = this.#findTask(taskId);
-    if (!task) {
-      return false;
-    }
+    if (!task) return false;
 
     task.asignadoA = responsable;
     return true;
-  }
-
-  // ----- Persistencia en localStorage -----
-
-  // Guarda las tareas y el contador de IDs. Devuelve true si se guardó.
-  save() {
-    if (!this.#storage) return false;
-
-    try {
-      // localStorage solo guarda strings: el array se convierte a JSON.
-      this.#storage.setItem(STORAGE_KEYS.tareas, JSON.stringify(this.#tasks));
-      this.#storage.setItem(STORAGE_KEYS.siguienteId, String(this.#nextId));
-      return true;
-    } catch (error) {
-      // Almacenamiento lleno o no disponible: la app sigue funcionando.
-      console.error("No se pudieron guardar las tareas:", error);
-      return false;
-    }
-  }
-  // Carga las tareas y el contador de IDs guardados.
-  // Devuelve true si se cargó algo; si no hay nada guardado, no hace nada.
-  load() {
-    if (!this.#storage) return false;
-
-    try {
-      const guardadas = this.#storage.getItem(STORAGE_KEYS.tareas);
-      if (guardadas === null) return false; // No hay nada guardado
-
-      const datos = JSON.parse(guardadas); // Puede lanzar error si no es JSON
-      if (!Array.isArray(datos)) return false;
-
-      this.#tasks = datos.filter(tareaValida).map(
-        (dato) =>
-          new Task({
-            ...dato,
-            prioridad: PRIORIDADES.includes(dato.prioridad)
-              ? dato.prioridad
-              : "media",
-          }),
-      );
-
-      // Contador: se convierte de string a número. Además se garantiza que
-      // sea mayor que cualquier ID existente para que nunca se repita.
-      const idGuardado = Number(
-        this.#storage.getItem(STORAGE_KEYS.siguienteId),
-      );
-      const idMaximo = this.#tasks.reduce((max, t) => Math.max(max, t.id), 0);
-      this.#nextId =
-        Number.isInteger(idGuardado) && idGuardado > idMaximo
-          ? idGuardado
-          : idMaximo + 1;
-
-      return true;
-    } catch (error) {
-      console.error("No se pudieron cargar las tareas guardadas:", error);
-      return false;
-    }
   }
 }
