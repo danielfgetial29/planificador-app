@@ -12,3 +12,10 @@ const PRIORIDAD_A_API = {
   media: "MEDIA",
   alta: "ALTA",
 };
+
+// Funcion para invertir sus claves
+const invertir = (objeto) =>
+  Object.fromEntries(Object.entries(objeto).map(([k, v]) => [v, k]));
+
+const ESTADO_DESDE_API = invertir(ESTADO_A_API);
+const PRIORIDAD_DESDE_API = invertir(PRIORIDAD_A_API);
