@@ -52,6 +52,15 @@ function marcarCampo(campo, mensaje) {
   }
 }
 
+// Muestra en un campo un mensaje de error
+export function mostrarErrorCampo(form, nombreCampo, mensaje) {
+  const campo = form.elements[nombreCampo];
+  if (!campo) return null;
+
+  marcarCampo(campo, mensaje);
+  return campo;
+}
+
 // Quita el error de un campo.
 export function limpiarErrorCampo(campo) {
   campo.classList.remove("is-invalid");
