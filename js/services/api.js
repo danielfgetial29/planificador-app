@@ -60,3 +60,28 @@ async function request(ruta = "", { method = "GET", body } = {}) {
 
   return datos;
 }
+
+// GET /api/tasks
+export async function getTasks() {
+  const tareas = await request();
+  return tareas.map(deTareaApi);
+}
+
+// POST /api/tasks
+export async function createTask(tarea) {
+  return deTareaApi(
+    await request("", { method: "POST", body: aTareaApi(tarea) }),
+  );
+}
+
+// PUT /api/tasks/{id}
+export async function updateTask(taskId, tarea) {
+  return deTareaApi(
+    await request(`/${taskId}`, { method: "PUT", body: aTareaApi(tarea) }),
+  );
+}
+
+// DELETE /api/tasks/{id}
+export async function deleteTask(taskId) {
+  await request(`/${taskId}`, { method: "DELETE" });
+}
