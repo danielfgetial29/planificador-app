@@ -51,9 +51,10 @@ export function aTareaApi(tarea) {
     status: ESTADO_A_API[tarea.estado],
     priority: PRIORIDAD_A_API[tarea.prioridad],
   };
+}
 
 // Lo que devuelve la API
-  export function deTareaApi(tareaApi) {
+export function deTareaApi(tareaApi) {
   return {
     id: tareaApi.id,
     nombre: tareaApi.name,
